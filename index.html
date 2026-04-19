@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飞行射击游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #0a0a0a;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            border: 2px solid #333;
+            box-shadow: 0 0 30px rgba(0, 100, 255, 0.5);
+        }
+        
+        #gameCanvas {
+            display: block;
+            background-color: #000;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+        
+        #gameOver, #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            z-index: 20;
+        }
+        
+        #gameOver h1, #startScreen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff0000;
+        }
+        
+        #startScreen h1 {
+            text-shadow: 0 0 20px #00aaff;
+        }
+        
+        #gameOver p, #startScreen p {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        #startScreen p {
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: #aaa;
+        }
+        
+        #startScreen p strong {
+            color: #fff;
+        }
+        
+        button {
+            padding: 15px 40px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #00aaff, #0066cc);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 170, 255, 0.5);
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #00ccff, #0088ee);
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 170, 255, 0.8);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
+        <div id="ui">
+            <div>分数: <span id="score">0</span></div>
+            <div>生命: <span id="lives">3</span></div>
+            <div>等级: <span id="level">1</span></div>
+        </div>
+        <div id="startScreen">
+            <h1>飞行射击游戏</h1>
+            <p><strong>操作说明：</strong></p>
+            <p>方向键 / WASD：移动飞机</p>
+            <p>空格键：发射子弹</p>
+            <p>躲避敌方弹幕，击败敌人获得分数！</p>
+            <button id="startButton">开始游戏</button>
+        </div>
+        <div id="gameOver" class="hidden">
+            <h1>游戏结束</h1>
+            <p>最终分数: <span id="finalScore">0</span></p>
+            <button id="restartButton">重新开始</button>
+        </div>
+    </div>
+    
+    <script src="game.js"></script>
+</body>
+</html>
