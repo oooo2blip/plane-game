@@ -151,6 +151,27 @@
             box-shadow: 0 0 30px rgba(255, 68, 68, 0.8);
         }
         
+        .endless-btn {
+            background: linear-gradient(135deg, #9900ff, #6600cc);
+            box-shadow: 0 0 15px rgba(153, 0, 255, 0.4);
+        }
+        
+        .endless-btn:hover {
+            background: linear-gradient(135deg, #aa22ff, #7722ee);
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(153, 0, 255, 0.6);
+        }
+        
+        .endless-btn.active {
+            background: linear-gradient(135deg, #ff00ff, #cc00aa);
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.6);
+        }
+        
+        .endless-btn.active:hover {
+            background: linear-gradient(135deg, #ff22ff, #ee22cc);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.8);
+        }
+        
         .hidden {
             display: none !important;
         }
@@ -160,6 +181,7 @@
     <div id="gameContainer">
         <canvas id="gameCanvas" width="480" height="640"></canvas>
         <div id="ui">
+            <div>波次: <span id="wave">1</span></div>
             <div>分数: <span id="score">0</span></div>
             <div>生命: <span id="lives">3</span></div>
             <div>等级: <span id="level">1</span></div>
@@ -171,10 +193,13 @@
             <p>空格键：发射子弹</p>
             <p>躲避敌方弹幕，击败敌人获得分数！</p>
             <p style="margin-top: 20px; margin-bottom: 10px; color: #fff; font-size: 20px;">选择难度：</p>
-            <div id="difficultyButtons">
-                <button id="easyBtn" class="difficulty-btn">简单</button>
-                <button id="normalBtn" class="difficulty-btn active">普通</button>
-                <button id="hardBtn" class="difficulty-btn">困难</button>
+            <div id="difficultyButtons" style="flex-direction: column; align-items: center;">
+                <button id="endlessBtn" class="difficulty-btn endless-btn">无尽模式</button>
+                <div style="display: flex; gap: 15px; margin-top: 10px;">
+                    <button id="easyBtn" class="difficulty-btn">简单</button>
+                    <button id="normalBtn" class="difficulty-btn active">普通</button>
+                    <button id="hardBtn" class="difficulty-btn">困难</button>
+                </div>
             </div>
             <button id="startButton">开始游戏</button>
         </div>

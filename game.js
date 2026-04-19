@@ -3,6 +3,7 @@ const ctx = canvas.getContext('2d');
 const scoreDisplay = document.getElementById('score');
 const livesDisplay = document.getElementById('lives');
 const levelDisplay = document.getElementById('level');
+const waveDisplay = document.getElementById('wave');
 const finalScoreDisplay = document.getElementById('finalScore');
 const startScreen = document.getElementById('startScreen');
 const gameOverScreen = document.getElementById('gameOver');
@@ -11,6 +12,7 @@ const restartButton = document.getElementById('restartButton');
 const easyBtn = document.getElementById('easyBtn');
 const normalBtn = document.getElementById('normalBtn');
 const hardBtn = document.getElementById('hardBtn');
+const endlessBtn = document.getElementById('endlessBtn');
 
 const GAME_WIDTH = canvas.width;
 const GAME_HEIGHT = canvas.height;
@@ -19,9 +21,13 @@ let gameState = 'start';
 let score = 0;
 let lives = 3;
 let level = 1;
+let wave = 1;
+let enemiesKilledInWave = 0;
+let enemiesPerWave = 10;
 let lastTime = 0;
 let deltaTime = 0;
 let currentDifficulty = 'normal';
+let isEndlessMode = false;
 
 const keys = {
     up: false,
@@ -117,6 +123,7 @@ class Enemy {
                 this.score = 100;
                 this.shootCooldown = 2000;
                 this.speed = 2;
+                this.bulletSpeed = 4;
                 break;
             case 'fast':
                 this.width = 25;
@@ -126,6 +133,7 @@ class Enemy {
                 this.score = 150;
                 this.shootCooldown = 1500;
                 this.speed = 4;
+                this.bulletSpeed = 4;
                 break;
             case 'tank':
                 this.width = 45;
@@ -135,6 +143,7 @@ class Enemy {
                 this.score = 300;
                 this.shootCooldown = 3000;
                 this.speed = 1;
+                this.bulletSpeed = 3;
                 break;
             case 'boss':
                 this.width = 80;
@@ -145,6 +154,7 @@ class Enemy {
                 this.score = 2000;
                 this.shootCooldown = 500;
                 this.speed = 1.5;
+                this.bulletSpeed = 3;
                 break;
             default:
                 this.width = 30;
@@ -154,14 +164,28 @@ class Enemy {
                 this.score = 100;
                 this.shootCooldown = 2000;
                 this.speed = 2;
+                this.bulletSpeed = 4;
         }
         
         if (currentDifficulty === 'easy') {
             this.shootCooldown = this.shootCooldown * 1.3;
             this.speed = this.speed * 0.7;
+            this.bulletSpeed = this.bulletSpeed * 0.8;
         } else if (currentDifficulty === 'hard') {
             this.shootCooldown = this.shootCooldown * 0.8;
             this.speed = this.speed * 1.2;
+            this.bulletSpeed = this.bulletSpeed * 1.2;
+        }
+        
+        if (isEndlessMode && wave > 1) {
+            const waveMultiplier = 1 + (wave - 1) * 0.1;
+            this.speed *= waveMultiplier;
+            this.hp = Math.ceil(this.hp * waveMultiplier);
+            this.bulletSpeed *= waveMultiplier;
+            this.shootCooldown *= Math.max(0.5, 1 - (wave - 1) * 0.02);
+            if (this.type === 'boss') {
+                this.maxHp = this.hp;
+            }
         }
     }
 
@@ -246,7 +270,7 @@ class Enemy {
                     centerX - 3,
                     bottomY,
                     6, 6,
-                    3 + level * 0.2,
+                    this.bulletSpeed + level * 0.2,
                     '#ff00ff',
                     true,
                     angle
@@ -262,7 +286,7 @@ class Enemy {
                     centerX - 4,
                     bottomY,
                     8, 8,
-                    4 + level * 0.3,
+                    this.bulletSpeed + 1 + level * 0.3,
                     '#ff0000',
                     true,
                     angleToPlayer
@@ -273,7 +297,7 @@ class Enemy {
                 centerX - 4,
                 bottomY,
                 8, 8,
-                3,
+                this.bulletSpeed,
                 '#ff00ff',
                 true,
                 Math.PI / 2
@@ -283,7 +307,7 @@ class Enemy {
                 centerX - 2,
                 bottomY,
                 4, 8,
-                4,
+                this.bulletSpeed,
                 '#ff6600',
                 true,
                 Math.PI / 2
@@ -789,6 +813,23 @@ function update(currentTime) {
                         scoreDisplay.textContent = score;
                         updateLevel();
                         
+                        if (isEndlessMode) {
+                            enemiesKilledInWave++;
+                            if (enemiesKilledInWave >= enemiesPerWave) {
+                                wave++;
+                                waveDisplay.textContent = wave;
+                                enemiesKilledInWave = 0;
+                                enemiesPerWave = 10 + wave * 2;
+                                
+                                if (wave % 10 === 0) {
+                                    createPowerUp(
+                                        GAME_WIDTH / 2 - 12,
+                                        -30
+                                    );
+                                }
+                            }
+                        }
+                        
                         if (Math.random() < 0.2 || enemy.type === 'boss') {
                             createPowerUp(
                                 enemy.x + enemy.width / 2 - 12,
@@ -915,9 +956,14 @@ function startGame() {
     gameState = 'playing';
     score = 0;
     level = 1;
+    wave = 1;
+    enemiesKilledInWave = 0;
+    enemiesPerWave = 10;
     enemySpawnTimer = 0;
     
-    if (currentDifficulty === 'easy') {
+    if (isEndlessMode) {
+        lives = 3;
+    } else if (currentDifficulty === 'easy') {
         lives = 5;
     } else if (currentDifficulty === 'hard') {
         lives = 2;
@@ -928,6 +974,7 @@ function startGame() {
     scoreDisplay.textContent = score;
     livesDisplay.textContent = lives;
     levelDisplay.textContent = level;
+    waveDisplay.textContent = wave;
     
     player.x = GAME_WIDTH / 2 - 20;
     player.y = GAME_HEIGHT - 80;
@@ -1025,14 +1072,20 @@ startButton.addEventListener('click', startGame);
 restartButton.addEventListener('click', () => {
     gameOverScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
-    setDifficulty('normal');
+    if (isEndlessMode) {
+        setDifficulty('endless');
+    } else {
+        setDifficulty('normal');
+    }
 });
 
 function setDifficulty(difficulty) {
     currentDifficulty = difficulty;
+    isEndlessMode = difficulty === 'endless';
     easyBtn.classList.remove('active');
     normalBtn.classList.remove('active');
     hardBtn.classList.remove('active');
+    endlessBtn.classList.remove('active');
     
     if (difficulty === 'easy') {
         easyBtn.classList.add('active');
@@ -1040,11 +1093,14 @@ function setDifficulty(difficulty) {
         normalBtn.classList.add('active');
     } else if (difficulty === 'hard') {
         hardBtn.classList.add('active');
+    } else if (difficulty === 'endless') {
+        endlessBtn.classList.add('active');
     }
 }
 
 easyBtn.addEventListener('click', () => setDifficulty('easy'));
 normalBtn.addEventListener('click', () => setDifficulty('normal'));
 hardBtn.addEventListener('click', () => setDifficulty('hard'));
+endlessBtn.addEventListener('click', () => setDifficulty('endless'));
 
 draw(0);
