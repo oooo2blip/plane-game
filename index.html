@@ -101,6 +101,56 @@
             box-shadow: 0 0 30px rgba(0, 170, 255, 0.8);
         }
         
+        #difficultyButtons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .difficulty-btn {
+            padding: 12px 25px;
+            font-size: 18px;
+            margin-top: 0;
+            background: linear-gradient(135deg, #444, #333);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+        
+        .difficulty-btn:hover {
+            background: linear-gradient(135deg, #555, #444);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+        
+        .difficulty-btn.active {
+            background: linear-gradient(135deg, #00aaff, #0066cc);
+            box-shadow: 0 0 20px rgba(0, 170, 255, 0.6);
+        }
+        
+        .difficulty-btn.active:hover {
+            background: linear-gradient(135deg, #00ccff, #0088ee);
+            box-shadow: 0 0 30px rgba(0, 170, 255, 0.8);
+        }
+        
+        #easyBtn.active {
+            background: linear-gradient(135deg, #00aa00, #006600);
+            box-shadow: 0 0 20px rgba(0, 170, 0, 0.6);
+        }
+        
+        #easyBtn.active:hover {
+            background: linear-gradient(135deg, #00cc00, #008800);
+            box-shadow: 0 0 30px rgba(0, 170, 0, 0.8);
+        }
+        
+        #hardBtn.active {
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+        }
+        
+        #hardBtn.active:hover {
+            background: linear-gradient(135deg, #ff6666, #ee0000);
+            box-shadow: 0 0 30px rgba(255, 68, 68, 0.8);
+        }
+        
         .hidden {
             display: none !important;
         }
@@ -120,6 +170,12 @@
             <p>方向键 / WASD：移动飞机</p>
             <p>空格键：发射子弹</p>
             <p>躲避敌方弹幕，击败敌人获得分数！</p>
+            <p style="margin-top: 20px; margin-bottom: 10px; color: #fff; font-size: 20px;">选择难度：</p>
+            <div id="difficultyButtons">
+                <button id="easyBtn" class="difficulty-btn">简单</button>
+                <button id="normalBtn" class="difficulty-btn active">普通</button>
+                <button id="hardBtn" class="difficulty-btn">困难</button>
+            </div>
             <button id="startButton">开始游戏</button>
         </div>
         <div id="gameOver" class="hidden">

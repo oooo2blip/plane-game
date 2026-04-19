@@ -8,6 +8,9 @@ const startScreen = document.getElementById('startScreen');
 const gameOverScreen = document.getElementById('gameOver');
 const startButton = document.getElementById('startButton');
 const restartButton = document.getElementById('restartButton');
+const easyBtn = document.getElementById('easyBtn');
+const normalBtn = document.getElementById('normalBtn');
+const hardBtn = document.getElementById('hardBtn');
 
 const GAME_WIDTH = canvas.width;
 const GAME_HEIGHT = canvas.height;
@@ -18,6 +21,7 @@ let lives = 3;
 let level = 1;
 let lastTime = 0;
 let deltaTime = 0;
+let currentDifficulty = 'normal';
 
 const keys = {
     up: false,
@@ -142,6 +146,14 @@ class Enemy {
                 this.score = 100;
                 this.shootCooldown = 2000;
                 this.speed = 2;
+        }
+        
+        if (currentDifficulty === 'easy') {
+            this.shootCooldown = this.shootCooldown * 1.3;
+            this.speed = this.speed * 0.7;
+        } else if (currentDifficulty === 'hard') {
+            this.shootCooldown = this.shootCooldown * 0.8;
+            this.speed = this.speed * 1.2;
         }
     }
 
@@ -774,9 +786,16 @@ let enemySpawnTimer = 0;
 function startGame() {
     gameState = 'playing';
     score = 0;
-    lives = 3;
     level = 1;
     enemySpawnTimer = 0;
+    
+    if (currentDifficulty === 'easy') {
+        lives = 5;
+    } else if (currentDifficulty === 'hard') {
+        lives = 2;
+    } else {
+        lives = 3;
+    }
     
     scoreDisplay.textContent = score;
     livesDisplay.textContent = lives;
@@ -872,5 +891,24 @@ document.addEventListener('keyup', (e) => {
 
 startButton.addEventListener('click', startGame);
 restartButton.addEventListener('click', startGame);
+
+function setDifficulty(difficulty) {
+    currentDifficulty = difficulty;
+    easyBtn.classList.remove('active');
+    normalBtn.classList.remove('active');
+    hardBtn.classList.remove('active');
+    
+    if (difficulty === 'easy') {
+        easyBtn.classList.add('active');
+    } else if (difficulty === 'normal') {
+        normalBtn.classList.add('active');
+    } else if (difficulty === 'hard') {
+        hardBtn.classList.add('active');
+    }
+}
+
+easyBtn.addEventListener('click', () => setDifficulty('easy'));
+normalBtn.addEventListener('click', () => setDifficulty('normal'));
+hardBtn.addEventListener('click', () => setDifficulty('hard'));
 
 draw(0);
