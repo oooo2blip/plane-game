@@ -53,6 +53,11 @@ let enemies = [];
 let powerUps = [];
 let particles = [];
 let explosions = [];
+let floatingScores = [];
+
+let shakeIntensity = 0;
+let shakeDuration = 0;
+let shakeDecay = 0.9;
 
 class Bullet {
     constructor(x, y, width, height, speed, color, isEnemy = false, angle = -Math.PI / 2) {
@@ -99,6 +104,9 @@ class Enemy {
         this.lastShot = 0;
         this.entered = false;
         this.time = 0;
+        this.hitFlashing = false;
+        this.hitFlashTime = 0;
+        this.hitFlashDuration = 100;
         
         switch(type) {
             case 'basic':
@@ -161,6 +169,13 @@ class Enemy {
         this.time += deltaTime;
         const timeScale = deltaTime / 16.67;
         
+        if (this.hitFlashing) {
+            this.hitFlashTime -= deltaTime;
+            if (this.hitFlashTime <= 0) {
+                this.hitFlashing = false;
+            }
+        }
+        
         if (!this.entered) {
             this.y += this.speed * timeScale;
             if (this.y > 50) {
@@ -183,7 +198,8 @@ class Enemy {
     }
 
     draw() {
-        ctx.fillStyle = this.color;
+        const isFlashing = this.hitFlashing && Math.floor(Date.now() / 50) % 2 === 0;
+        ctx.fillStyle = isFlashing ? '#ffffff' : this.color;
         
         if (this.type === 'boss') {
             ctx.beginPath();
@@ -209,7 +225,7 @@ class Enemy {
             ctx.fill();
         }
         
-        ctx.shadowColor = this.color;
+        ctx.shadowColor = isFlashing ? '#ffffff' : this.color;
         ctx.shadowBlur = 15;
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -279,6 +295,8 @@ class Enemy {
 
     takeDamage(amount) {
         this.hp -= amount;
+        this.hitFlashing = true;
+        this.hitFlashTime = this.hitFlashDuration;
         return this.hp <= 0;
     }
 
@@ -434,6 +452,69 @@ class Explosion {
     }
 }
 
+class FloatingScore {
+    constructor(x, y, score, isBoss = false) {
+        this.x = x;
+        this.y = y;
+        this.score = score;
+        this.isBoss = isBoss;
+        this.life = 60;
+        this.maxLife = 60;
+        this.vy = -2;
+    }
+
+    update() {
+        this.y += this.vy;
+        this.life--;
+    }
+
+    draw() {
+        const alpha = this.life / this.maxLife;
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        if (this.isBoss) {
+            ctx.font = 'bold 36px Arial';
+            ctx.fillStyle = '#ff0000';
+            ctx.shadowColor = '#ff0000';
+            ctx.shadowBlur = 10;
+            ctx.fillText(this.score, this.x, this.y);
+            ctx.shadowBlur = 0;
+        } else {
+            ctx.font = 'bold 18px Arial';
+            ctx.fillStyle = '#ffff00';
+            ctx.shadowColor = '#ffff00';
+            ctx.shadowBlur = 5;
+            ctx.fillText('+' + this.score, this.x, this.y);
+            ctx.shadowBlur = 0;
+        }
+        
+        ctx.globalAlpha = 1;
+    }
+
+    isDead() {
+        return this.life <= 0;
+    }
+}
+
+function triggerShake(intensity, duration) {
+    shakeIntensity = Math.max(shakeIntensity, intensity);
+    shakeDuration = Math.max(shakeDuration, duration);
+}
+
+function updateShake(deltaTime) {
+    if (shakeDuration > 0) {
+        shakeDuration -= deltaTime;
+        shakeIntensity *= shakeDecay;
+        
+        if (shakeDuration <= 0) {
+            shakeIntensity = 0;
+            shakeDuration = 0;
+        }
+    }
+}
+
 function createExplosion(x, y, color, particleCount = 20) {
     explosions.push(new Explosion(x, y, 30, color));
     
@@ -538,6 +619,8 @@ function playerHit() {
         '#00aaff',
         40
     );
+    
+    triggerShake(15, 500);
     
     if (lives <= 0) {
         gameOver();
@@ -651,6 +734,11 @@ function update(currentTime) {
     explosions.forEach(explosion => explosion.update());
     explosions = explosions.filter(explosion => !explosion.isDead());
     
+    floatingScores.forEach(floatingScore => floatingScore.update());
+    floatingScores = floatingScores.filter(floatingScore => !floatingScore.isDead());
+    
+    updateShake(deltaTime);
+    
     const bulletsToRemove = new Set();
     const enemiesToRemove = new Set();
     
@@ -662,12 +750,40 @@ function update(currentTime) {
                     
                     if (enemy.takeDamage(player.bulletPower)) {
                         enemiesToRemove.add(enemyIndex);
+                        
+                        const centerX = enemy.x + enemy.width / 2;
+                        const centerY = enemy.y + enemy.height / 2;
+                        
                         createExplosion(
-                            enemy.x + enemy.width / 2,
-                            enemy.y + enemy.height / 2,
+                            centerX,
+                            centerY,
                             enemy.color,
                             enemy.type === 'boss' ? 80 : 30
                         );
+                        
+                        for (let i = 0; i < 15; i++) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = Math.random() * 5 + 2;
+                            particles.push(new Particle(
+                                centerX,
+                                centerY,
+                                enemy.color,
+                                speed,
+                                angle,
+                                40 + Math.random() * 20
+                            ));
+                        }
+                        
+                        floatingScores.push(new FloatingScore(
+                            centerX,
+                            enemy.y - 20,
+                            enemy.score,
+                            enemy.type === 'boss'
+                        ));
+                        
+                        if (enemy.type === 'boss') {
+                            triggerShake(30, 1000);
+                        }
                         
                         score += enemy.score;
                         scoreDisplay.textContent = score;
@@ -767,6 +883,14 @@ function drawBackground(currentTime) {
 }
 
 function draw(currentTime) {
+    ctx.save();
+    
+    if (shakeIntensity > 0) {
+        const shakeX = (Math.random() - 0.5) * shakeIntensity * 2;
+        const shakeY = (Math.random() - 0.5) * shakeIntensity * 2;
+        ctx.translate(shakeX, shakeY);
+    }
+    
     drawBackground(currentTime);
     
     particles.forEach(particle => particle.draw());
@@ -779,6 +903,10 @@ function draw(currentTime) {
     if (gameState === 'playing') {
         drawPlayer();
     }
+    
+    floatingScores.forEach(floatingScore => floatingScore.draw());
+    
+    ctx.restore();
 }
 
 let enemySpawnTimer = 0;
@@ -813,6 +941,10 @@ function startGame() {
     powerUps = [];
     particles = [];
     explosions = [];
+    floatingScores = [];
+    
+    shakeIntensity = 0;
+    shakeDuration = 0;
     
     startScreen.classList.add('hidden');
     gameOverScreen.classList.add('hidden');
