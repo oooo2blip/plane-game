@@ -890,7 +890,11 @@ document.addEventListener('keyup', (e) => {
 });
 
 startButton.addEventListener('click', startGame);
-restartButton.addEventListener('click', startGame);
+restartButton.addEventListener('click', () => {
+    gameOverScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    setDifficulty('normal');
+});
 
 function setDifficulty(difficulty) {
     currentDifficulty = difficulty;
